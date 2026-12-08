@@ -8,7 +8,7 @@ GateCore is made by **HardCore Electronics**, a product line of **SeeNano Techno
 | Address | Klokkenplas 16, 7511 NN Enschede, the Netherlands |
 | Chamber of Commerce (KvK) | 84195908 |
 | VAT | NL863128737B01 |
-| Contact | *(to be added)* |
+| Contact | [gatecore@seenano.nl](mailto:gatecore@seenano.nl) |
 
 Questions about the product: [GitHub Discussions](https://github.com/HardCore-Electronics/gatecore/discussions). Bugs: [Issues](https://github.com/HardCore-Electronics/gatecore/issues).
 
