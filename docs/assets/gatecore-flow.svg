@@ -15,10 +15,27 @@
     <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
       <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0b2545" flood-opacity="0.18"/>
     </filter>
+    <radialGradient id="camShell" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#eef1f5"/><stop offset="1" stop-color="#c3cbd6"/>
+    </radialGradient>
+    <radialGradient id="camFace" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#3a4250"/><stop offset="1" stop-color="#0d1117"/>
+    </radialGradient>
+    <radialGradient id="camLens" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#5d7fb8"/><stop offset="0.45" stop-color="#1b2a44"/><stop offset="1" stop-color="#05080d"/>
+    </radialGradient>
     <g id="cam">
-      <rect x="-30" y="-17" width="48" height="34" rx="7" fill="#2b3a4f"/>
-      <path d="M18,-9 L36,-18 L36,18 L18,9 z" fill="#2b3a4f"/>
-      <circle cx="-6" cy="0" r="10" fill="#9fc3ef"/><circle cx="-6" cy="0" r="4.5" fill="#163f75"/>
+      <ellipse cx="0" cy="43" rx="27" ry="4" fill="#0b2545" fill-opacity="0.13"/>
+      <path d="M-23,41 L23,41 Q28,41 28,35 C28,16 17,6 0,6 C-17,6 -28,16 -28,35 Q-28,41 -23,41 Z" fill="url(#camShell)" stroke="#b9c3cf" stroke-width="1"/>
+      <path d="M-27.5,34 L27.5,34" stroke="#c9d1db" stroke-width="1"/>
+      <circle cx="0" cy="-13" r="27" fill="url(#camShell)" stroke="#b9c3cf" stroke-width="1"/>
+      <path d="M-24,-26 A27,27 0 0,1 22,-28" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.9"/>
+      <circle cx="-4" cy="-12" r="17" fill="url(#camFace)"/>
+      <circle cx="-4" cy="-12" r="9.5" fill="#1a1f27" stroke="#4a5262" stroke-width="1.2"/>
+      <circle cx="-4" cy="-12" r="6.5" fill="url(#camLens)"/>
+      <circle cx="-6.5" cy="-14.5" r="2" fill="#ffffff" fill-opacity="0.75"/>
+      <circle cx="7" cy="-21" r="1.4" fill="#5a6372"/>
+      <circle cx="-4" cy="1.5" r="0.9" fill="#5a6372"/>
     </g>
   </defs>
 
@@ -26,10 +43,10 @@
 
   <!-- cameras -->
   <text x="95" y="62" text-anchor="middle" font-size="17" font-weight="700" fill="#2b3a4f">Your cameras</text>
-  <use href="#cam" x="95" y="130"/>
-  <use href="#cam" x="95" y="230"/>
-  <use href="#cam" x="95" y="330"/>
-  <text x="95" y="395" text-anchor="middle" font-size="14" fill="#56657a">RTSP video</text>
+  <use href="#cam" x="95" y="122"/>
+  <use href="#cam" x="95" y="222"/>
+  <use href="#cam" x="95" y="322"/>
+  <text x="95" y="392" text-anchor="middle" font-size="14" fill="#56657a">RTSP video</text>
   <path d="M150,130 C200,130 200,230 250,230" fill="none" stroke="#1f5aa6" stroke-width="3" marker-end="url(#arr)"/>
   <path d="M150,230 L250,230" fill="none" stroke="#1f5aa6" stroke-width="3" marker-end="url(#arr)"/>
   <path d="M150,330 C200,330 200,230 250,230" fill="none" stroke="#1f5aa6" stroke-width="3" marker-end="url(#arr)"/>
