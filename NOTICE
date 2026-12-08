@@ -1,7 +1,7 @@
 GateCore
-Copyright 2026 SeeNano Technology BV
+Copyright 2026 SeeNano Technology B.V.
 
-This product includes software developed by SeeNano Technology BV
+This product includes software developed by SeeNano Technology B.V.
 (HardCore Electronics), licensed under the Apache License, Version 2.0.
 
 The gc_led kernel module (firmware/drivers/gc_led) is licensed under the

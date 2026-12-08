@@ -52,4 +52,4 @@ SDK、Frigate 插件、设备端服务和镜像构建脚本以 Apache-2.0 开源
 
 正式版本开发中。淘宝店铺开通后将在此公布链接。问题与反馈欢迎在 [GitHub Discussions](https://github.com/HardCore-Electronics/gatecore/discussions) 留言。
 
-GateCore 由 HardCore Electronics 出品（荷兰 SeeNano Technology BV 旗下）。
+GateCore 由 HardCore Electronics 出品（荷兰 SeeNano Technology B.V. 旗下）。

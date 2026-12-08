@@ -4,7 +4,7 @@ site_url: https://gatecore.seenano.nl/
 repo_url: https://github.com/HardCore-Electronics/gatecore
 repo_name: HardCore-Electronics/gatecore
 edit_uri: ""
-copyright: GateCore by HardCore Electronics · SeeNano Technology BV · software Apache-2.0
+copyright: GateCore by HardCore Electronics · SeeNano Technology B.V. · software Apache-2.0
 
 theme:
   name: material

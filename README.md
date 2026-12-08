@@ -60,4 +60,4 @@ Firmware images, the model file and SDK releases are published under [Releases](
 
 Software in this repository is licensed under the [Apache License 2.0](LICENSE), except the `gc_led` kernel module, which is GPL-2.0 ([`firmware/drivers/gc_led/LICENSE`](firmware/drivers/gc_led/LICENSE)). See [`NOTICE`](NOTICE) for third-party components.
 
-GateCore is made by **HardCore Electronics**, a product line of **SeeNano Technology BV** (the Netherlands).
+GateCore is made by **HardCore Electronics**, a product line of **SeeNano Technology B.V.** (the Netherlands).

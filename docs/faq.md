@@ -25,4 +25,4 @@ Not yet in a supported way. The on-device service loads one model file; custom m
 Rev B, the version to be sold, is in progress. [Get notified](index.md#get-notified) and we'll email you.
 
 **Who makes it?**
-HardCore Electronics, a product line of SeeNano Technology BV in the Netherlands. See [About](about.md).
+HardCore Electronics, a product line of SeeNano Technology B.V. in the Netherlands. See [About](about.md).
