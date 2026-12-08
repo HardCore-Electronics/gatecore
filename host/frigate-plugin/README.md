@@ -2,14 +2,14 @@
 
 `gatecore.py` is a Frigate `DetectionApi` plugin (detector type `gatecore`). Frigate's 320×320 uint8 NHWC frame goes unchanged to the device over USB; the device runs YOLOv9-T, decode and NMS and returns Frigate's (20, 6) detection array. Host cost per frame: one 307 KB write and one 504 B read.
 
-Setup step by step: [`../QUICKSTART.md`](../QUICKSTART.md).
+Setup step by step: [quick start](https://gatecore.seenano.nl/quickstart/).
 
-**Install (Docker):** see [`../rig/docker-compose.yml`](../rig/docker-compose.yml).
+**Install (Docker):** see [`../rig/docker-compose.yml`](https://github.com/HardCore-Electronics/gatecore/blob/main/host/rig/docker-compose.yml).
 - Mount `gatecore.py` into `/opt/frigate/frigate/detectors/plugins/`.
 - Mount the SDK (`host/gatecore-python`) and set `GATECORE_SDK_PATH`.
 - Pass the device (`/dev/gatecore` with the udev rule, or `/dev/ttyACMx`) into the container.
 
-**Config:** see [`../rig/frigate-config/config.yml`](../rig/frigate-config/config.yml).
+**Config:** see [`../rig/frigate-config/config.yml`](https://github.com/HardCore-Electronics/gatecore/blob/main/host/rig/frigate-config/config.yml).
 - Model: 320 × 320, `nhwc`, `rgb`, `int`, `yolo-generic`.
 - **`labelmap_path: /labelmap/coco-80.txt`**: Frigate's default labelmap is a 91-class map and would mislabel classes.
 - `inflight: 2` (default) pipelines two requests on the device; `inflight: 1` sends one at a time.

@@ -1,0 +1,1 @@
+--8<-- "host/frigate-plugin/README.md"

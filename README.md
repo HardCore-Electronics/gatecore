@@ -4,15 +4,15 @@
 
 Website and docs: **https://gatecore.seenano.nl**
 
-> **Status: prototype.** GateCore V1.0 rev A boards run real Frigate today; rev B (the version to be sold) is in progress. Everything below is measured on rev A. Feedback, questions and bug reports are welcome in [Discussions](../../discussions) and [Issues](../../issues).
+> **Status: prototype.** GateCore V1.0 rev A boards run real Frigate today; rev B (the version to be sold) is in progress. Everything below is measured. Feedback, questions and bug reports are welcome in [Discussions](../../discussions) and [Issues](../../issues).
 
 ## What it does
 
 GateCore is a small USB device built around the Kendryte K230D RISC-V chip and its neural accelerator (KPU). Frigate hands it each 320×320 frame over USB; GateCore runs the detector model on the device and sends back finished detections. The host does no inference work.
 
-| | Measured on rev A |
+| | Measured (rev A board, or the devkit with the same chip and software) |
 |---|---|
-| Model | YOLOv9-T (MIT licence), 320×320, COCO 80 classes, mAP50-95 0.365 |
+| Model | YOLOv9-T (MIT licence), 320×320, COCO 80 classes; mAP50-95 0.365 on coco128 (a 128-image COCO subset) |
 | Throughput in Frigate 0.18 | ≈ 21 detections/s one request at a time, ≈ 25 det/s pipelined: 3 cameras at 5 FPS with headroom |
 | Latency | ≈ 48 ms per frame, host to host |
 | Power (from USB) | 0.80 W idle, 1.01 W at 15 FPS, 1.10 W flat out |
