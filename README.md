@@ -4,9 +4,13 @@
 
 Website and docs: **https://gatecore.seenano.nl**
 
+<p align="center"><img src="docs/assets/img/gatecore-cnc-hero.webp" alt="GateCore in its CNC aluminium case (3D render)" width="640"></p>
+
 > **Status: prototype.** GateCore V1.0 rev A boards run real Frigate today; rev B (the version to be sold) is in progress. Everything below is measured. Feedback, questions and bug reports are welcome in [Discussions](../../discussions) and [Issues](../../issues).
 
 ## What it does
+
+![How GateCore works with Frigate](docs/assets/gatecore-flow.svg)
 
 GateCore is a small USB device built around the Kendryte K230D RISC-V chip and its neural accelerator (KPU). Frigate hands it each 320×320 frame over USB; GateCore runs the detector model on the device and sends back finished detections. The host does no inference work.
 
@@ -18,6 +22,8 @@ GateCore is a small USB device built around the Kendryte K230D RISC-V chip and i
 | Power (from USB) | 0.80 W idle, 1.01 W at 15 FPS, 1.10 W flat out |
 | Endurance | 24 h on 3 real cameras: 0 detector errors, no reboot, flat memory |
 | Host side | USB CDC-ACM serial port: no kernel driver, works in Docker and VMs |
+
+<p align="center"><img src="docs/assets/img/gatecore-revA-top.webp" alt="GateCore V1.0 rev A prototype board" width="560"><br><em>Rev A prototype board (photo). The CNC aluminium case above is in progress (3D render).</em></p>
 
 ## Quick start (Frigate on Linux)
 

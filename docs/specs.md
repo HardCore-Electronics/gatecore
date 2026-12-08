@@ -14,6 +14,21 @@ Measured on GateCore V1.0 rev A and on the CanMV K230D Zero devkit (same chip an
 | Board | 65 × 30 mm |
 | Enclosure | CNC-machined aluminium in progress (≈ 69.5 × 34 × 11.4 mm); the case is also the heatsink |
 
+<div class="grid" markdown>
+
+![Rev A board, top](assets/img/gatecore-revA-top.webp)
+
+![Rev A board, bottom with the microSD slot](assets/img/gatecore-revA-bottom.webp)
+
+</div>
+
+*Rev A prototype, top and bottom (photos). The camera connector and the WiFi parts on rev A are not on the version to be sold.*
+
+<figure markdown>
+![Exploded view: lid, board, base](assets/img/gatecore-cnc-exploded.webp){ width="560" }
+<figcaption>The case in progress (3D render): a pedestal under the lid presses a thermal pad onto the chip, so the aluminium case works as the heatsink.</figcaption>
+</figure>
+
 ## Model
 
 | | |

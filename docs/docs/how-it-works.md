@@ -1,6 +1,6 @@
 # How it works
 
-![GateCore system overview](../assets/how-it-works.svg)
+![How GateCore works with Frigate](../assets/gatecore-flow.svg)
 
 ## On the host
 
@@ -25,6 +25,8 @@ GateCore runs Linux on the K230D's RISC-V core. One service, `gatecore-daemon`, 
 | receive | reads and checks requests, keeps reading while the KPU runs |
 | worker | preprocessing (AI2D hardware), the network on the KPU, YOLO decode and NMS, the reply |
 | watchdog | stall detection, a heartbeat on the console, the [status LED](led.md) |
+
+![Software overview, host and device](../assets/how-it-works.svg)
 
 The model is loaded once at boot. A frame takes about 26 ms on the KPU; with the USB transfer and the host side, about 48 ms host to host.
 

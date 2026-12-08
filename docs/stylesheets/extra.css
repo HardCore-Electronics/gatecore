@@ -15,3 +15,6 @@
 .gc-numbers div { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 0.4rem; padding: 0.8rem; }
 .gc-numbers b { display: block; font-size: 1.5rem; color: var(--md-primary-fg-color); }
 .gc-status { border-left: 4px solid var(--md-primary-fg-color); padding: 0.4rem 0.8rem; background: var(--md-code-bg-color); }
+.md-typeset .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.8rem; }
+.md-typeset figure img { margin: 0 auto; }
+.md-typeset figcaption { font-size: 0.75rem; opacity: 0.8; }

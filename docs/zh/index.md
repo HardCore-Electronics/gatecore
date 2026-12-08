@@ -2,6 +2,8 @@
 
 插上 USB 即可为 Frigate 提供目标检测。GateCore 基于嘉楠 Kendryte K230D 芯片，用片上 KPU 运行 YOLOv9-T 模型，从 USB 取电约 1 W，主机无需安装驱动。
 
+![GateCore CNC 铝合金外壳（3D 渲染，开发中）](../assets/img/gatecore-cnc-hero.webp){ width="680" }
+
 !!! note "状态：原型"
     GateCore V1.0 rev A 原型板已在真实的 Frigate 中运行；正式销售版本（rev B）正在开发中。本页所有数据均为实测。
 

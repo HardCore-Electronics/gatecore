@@ -16,6 +16,11 @@ No Intel iGPU? No M.2 slot? Frigate in a VM? Coral dying? **Plug it in.** GateCo
 
 </div>
 
+<figure markdown>
+![GateCore in its CNC-machined aluminium case](assets/img/gatecore-cnc-hero.webp){ width="760" }
+<figcaption>The CNC aluminium case in progress (3D render). The case is also the heatsink.</figcaption>
+</figure>
+
 <div class="gc-numbers" markdown>
 <div><b>≈ 25 det/s</b>3 cameras at 5 FPS with headroom, in Frigate 0.18</div>
 <div><b>≈ 1 W</b>1.01 W at 15 FPS, measured at the USB port</div>
@@ -36,7 +41,14 @@ No Intel iGPU? No M.2 slot? Frigate in a VM? Coral dying? **Plug it in.** GateCo
 
 Frigate hands GateCore each 320×320 frame over USB. GateCore runs YOLOv9-T on its Kendryte K230D chip (preprocessing, the neural network on the KPU, decoding and non-maximum suppression) and sends back finished detections. The host does no inference work.
 
-![GateCore system overview](assets/how-it-works.svg)
+![How GateCore works with Frigate](assets/gatecore-flow.svg)
+
+## The prototype today
+
+<figure markdown>
+![GateCore V1.0 rev A board](assets/img/gatecore-revA-top.webp){ width="720" }
+<figcaption>GateCore V1.0 rev A, the prototype behind every number on this site (65 × 30 mm, photo).</figcaption>
+</figure>
 
 ## Open
 
