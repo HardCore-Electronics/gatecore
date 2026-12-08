@@ -1,0 +1,50 @@
+#!/bin/sh
+# gatecore-daemon boot service: GC01 v0.3 on /dev/ttyGS0, restarted if it exits.
+# Enabled by GC_DAEMON=yes in /etc/gatecore/usb.conf. GC_TEST_SERVICE must then be "no": only one owner of ttyGS0.
+# Status LED: red while the loop restarts a crashed daemon (the daemon sets green once it serves), dim blue after stop.
+# Started by rcS only, never over adb: background starts from this image's pty-only adbd are unreliable (2026-10-04).
+#
+# Usage: S95gatecore_daemon start|stop|restart|status
+
+CONF=/etc/gatecore/usb.conf
+PIDF=/tmp/gatecore_daemon.pid
+LOG=/tmp/gatecore-daemon.log
+GC_DAEMON=no
+GC_TEST_SERVICE=no
+GC_MODEL=/usr/share/gatecore/gatecore_yolov9t_320_v1.kmodel
+GC_DAEMON_ARGS=""
+# shellcheck source=/dev/null
+[ -r "$CONF" ] && . "$CONF"
+
+start() {
+    [ "$GC_DAEMON" = yes ] || { echo "gatecore-daemon: disabled (GC_DAEMON=$GC_DAEMON)"; return 0; }
+    if [ "$GC_TEST_SERVICE" = yes ]; then
+        echo "gatecore-daemon: not started, GC_TEST_SERVICE=yes owns /dev/ttyGS0" > /dev/kmsg; return 1
+    fi
+    if [ ! -x /usr/bin/gatecore-daemon ] || [ ! -r "$GC_MODEL" ]; then
+        echo "gatecore-daemon: binary or model missing" > /dev/kmsg; return 1
+    fi
+    if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then echo "gatecore-daemon: already running"; return 0; fi
+    n=0
+    while [ ! -e /dev/ttyGS0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    # shellcheck disable=SC2016
+    setsid sh -c 'echo $$ > '"$PIDF"'; while true; do /usr/bin/gatecore-daemon --model '"$GC_MODEL $GC_DAEMON_ARGS"'; echo "gatecore-daemon exited ($?), restarting" >&2; [ -w /dev/gc-led ] && echo 200000 > /dev/gc-led; sleep 1; done' \
+        </dev/null >>"$LOG" 2>&1 &
+    echo "gatecore-daemon: started (log $LOG)" > /dev/kmsg 2>/dev/null
+}
+
+stop() {
+    [ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null
+    rm -f "$PIDF"
+    for p in $(pidof gatecore-daemon); do kill "$p"; done
+    [ -w /dev/gc-led ] && echo 000010 > /dev/gc-led     # back to "Linux up, daemon not serving"
+    echo "gatecore-daemon: stopped"
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    stop ;;
+    restart) stop; sleep 0.5; start ;;
+    status)  echo "loop pid: $(cat "$PIDF" 2>/dev/null)  daemon: $(pidof gatecore-daemon)"; tail -n 8 "$LOG" 2>/dev/null ;;
+    *) echo "Usage: $0 start|stop|restart|status" >&2; exit 3 ;;
+esac

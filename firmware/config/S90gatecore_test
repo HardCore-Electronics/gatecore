@@ -1,0 +1,42 @@
+#!/bin/sh
+# GateCore dev test service: keeps /usr/bin/v3_rx listening on /dev/ttyGS0, restarted after every exit.
+# Host tests (host/tests/check_gadget.py --echo, host/tests/v3_throughput.py) then need only the COM port;
+# no process control over adb. Starting test processes over this image's pty-only adbd hung or lost sessions
+# and wedged adbd until a board reset (2026-10-04).
+# Enabled by GC_TEST_SERVICE=yes in /etc/gatecore/usb.conf (dev images). gatecore-daemon will own ttyGS0 instead.
+#
+# Usage: S90gatecore_test start|stop|restart|status
+
+CONF=/etc/gatecore/usb.conf
+PIDF=/tmp/gatecore_test.pid
+LOG=/tmp/gatecore_test.log
+GC_TEST_SERVICE=no
+# shellcheck source=/dev/null
+[ -r "$CONF" ] && . "$CONF"
+
+start() {
+    [ "$GC_TEST_SERVICE" = yes ] || { echo "gatecore-test: disabled (GC_TEST_SERVICE=$GC_TEST_SERVICE)"; return 0; }
+    [ -x /usr/bin/v3_rx ] || { echo "gatecore-test: /usr/bin/v3_rx missing"; return 1; }
+    if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then echo "gatecore-test: already running"; return 0; fi
+    n=0
+    while [ ! -e /dev/ttyGS0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    # The respawn loop runs in its own session; its PID is the loop shell's.
+    setsid sh -c 'echo $$ > '"$PIDF"'; while true; do /usr/bin/v3_rx /dev/ttyGS0; sleep 0.3; done' \
+        </dev/null >>"$LOG" 2>&1 &
+    echo "gatecore-test: started (log $LOG)" > /dev/kmsg 2>/dev/null
+}
+
+stop() {
+    [ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null
+    rm -f "$PIDF"
+    for p in $(pidof v3_rx); do kill "$p"; done
+    echo "gatecore-test: stopped"
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    stop ;;
+    restart) stop; sleep 0.5; start ;;
+    status)  echo "loop pid: $(cat "$PIDF" 2>/dev/null)  v3_rx: $(pidof v3_rx)"; tail -n 5 "$LOG" 2>/dev/null ;;
+    *) echo "Usage: $0 start|stop|restart|status" >&2; exit 3 ;;
+esac

@@ -1,0 +1,29 @@
+#!/bin/sh
+# GateCore status LED (LED1, WS2812-protocol pixel on GPIO35): loads gc_led -> /dev/gc-led (decision D4).
+# At load the LED shows dim blue = "Linux up, daemon not serving yet"; gatecore-daemon (S95) then sets
+# green (idle) / green blink (detecting) / red (error); S95's restart loop sets red while it restarts the daemon.
+#
+# Usage: S39gatecore_led start|stop|restart|status
+
+KO=/lib/modules/$(uname -r)/extra/gc_led.ko
+
+start() {
+    [ -e /dev/gc-led ] && { echo "gc_led: already loaded"; return 0; }
+    if [ ! -r "$KO" ]; then echo "gc_led: $KO missing, LED stays dark" > /dev/kmsg; return 1; fi
+    insmod "$KO" || { echo "gc_led: insmod failed" > /dev/kmsg; return 1; }
+    n=0
+    while [ ! -e /dev/gc-led ] && [ $n -lt 20 ]; do sleep 0.05; n=$((n + 1)); done
+    chmod 666 /dev/gc-led 2>/dev/null
+}
+
+stop() {
+    rmmod gc_led 2>/dev/null                       # module switches the LED off at unload
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    stop ;;
+    restart) stop; start ;;
+    status)  if [ -e /dev/gc-led ]; then cat /dev/gc-led; else echo "gc_led not loaded"; fi ;;
+    *) echo "Usage: $0 start|stop|restart|status" >&2; exit 3 ;;
+esac

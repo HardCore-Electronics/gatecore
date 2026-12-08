@@ -1,0 +1,21 @@
+# Frigate with GateCore as the detector. Minimal example; see host/QUICKSTART.md.
+#   1. Install the udev rule (host/rig/99-gatecore.rules) so GateCore is always /dev/gatecore, then plug it in.
+#   2. Put your cameras into frigate-config/config.yml.
+#   3. docker compose up -d   ->  Frigate UI on https://<host>:8971
+services:
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:0.18.0   # tested version; see "Known limits" before upgrading
+    restart: unless-stopped
+    shm_size: "256mb"
+    devices:
+      - /dev/gatecore:/dev/ttyACM0              # GateCore (udev symlink from 99-gatecore.rules)
+      # - /dev/dri/renderD128:/dev/dri/renderD128   # optional: Intel/AMD GPU for video decode
+    environment:
+      GATECORE_SDK_PATH: /opt/gatecore-sdk
+    volumes:
+      - ./frigate-config:/config
+      - ./media:/media/frigate
+      - ../frigate-plugin/gatecore.py:/opt/frigate/frigate/detectors/plugins/gatecore.py:ro
+      - ../gatecore-python:/opt/gatecore-sdk:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports: ["8971:8971"]

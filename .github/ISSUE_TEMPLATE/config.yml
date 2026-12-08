@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/HardCore-Electronics/gatecore/discussions
+    about: Ask and discuss in GitHub Discussions.
+  - name: Docs
+    url: https://gatecore.seenano.nl
+    about: Quick start, troubleshooting and known limits.

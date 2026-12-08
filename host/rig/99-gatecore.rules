@@ -1,0 +1,8 @@
+# GateCore CDC-ACM port -> stable /dev/gatecore, readable by the dialout group.
+# Install: sudo cp 99-gatecore.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="tty", ATTRS{idVendor}=="29f1", ATTRS{idProduct}=="0105", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="gatecore", GROUP="dialout", MODE="0660"
+# Dev image (GC_USB_MODE=dev): same VID/PID also carries ADB; lets `adb` run without sudo (host/device-update/deploy.sh).
+SUBSYSTEM=="usb", ATTR{idVendor}=="29f1", ATTR{idProduct}=="0105", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+# Keep ModemManager off the GateCore port and the J1 CH342 console (1a86:55d2). Its probing garbled the console during the 2026-10-08 24 h soak.
+ACTION!="remove", ATTRS{idVendor}=="29f1", ATTRS{idProduct}=="0105", ENV{ID_MM_DEVICE_IGNORE}="1"
+ACTION!="remove", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d2", ENV{ID_MM_DEVICE_IGNORE}="1"

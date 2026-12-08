@@ -1,0 +1,26 @@
+GateCore
+Copyright 2026 SeeNano Technology BV
+
+This product includes software developed by SeeNano Technology BV
+(HardCore Electronics), licensed under the Apache License, Version 2.0.
+
+The gc_led kernel module (firmware/drivers/gc_led) is licensed under the
+GNU General Public License, version 2.
+
+Third-party components
+----------------------
+
+nncase runtime (Canaan Inc.), Apache License 2.0
+  https://github.com/kendryte/nncase
+  Statically linked into the gatecore-daemon binary published in Releases.
+
+YOLOv9 (MIT re-implementation, MultimediaTechLab/YOLO), MIT License
+  https://github.com/MultimediaTechLab/YOLO
+  The detection model shipped on the device (gatecore_yolov9t_320_v1.kmodel)
+  is compiled from this project's YOLOv9-T weights. The model file is
+  published in Releases, not in this repository.
+
+GateCore SD card images (Releases) contain the Linux kernel, U-Boot, OpenSBI,
+BusyBox and other packages from the Canaan / Banana Pi K230 Linux SDK under
+their own licences (GPL-2.0, LGPL and others). The corresponding source and
+the build steps are listed with each image release.

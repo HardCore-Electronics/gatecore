@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gatecore"
+dynamic = ["version"]
+description = "Host SDK for the GateCore USB AI accelerator (Kendryte K230D): GC01 over USB CDC-ACM"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "numpy>=1.21",
+    # Linux works without pyserial (built-in POSIX tty fallback, e.g. inside Frigate's container)
+    "pyserial>=3.5; platform_system != 'Linux'",
+]
+
+[project.optional-dependencies]
+serial = ["pyserial>=3.5"]
+
+[tool.setuptools]
+packages = ["gatecore"]
+
+[tool.setuptools.dynamic]
+version = { attr = "gatecore.__version__" }

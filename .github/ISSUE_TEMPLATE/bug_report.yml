@@ -1,0 +1,46 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      description: Hardware and OS, e.g. "Raspberry Pi 5, Raspberry Pi OS 12" or "N100 mini PC, Proxmox VM, Debian 12"
+    validations:
+      required: true
+  - type: input
+    id: frigate
+    attributes:
+      label: Frigate version and install type
+      description: e.g. "0.18.0, Docker"
+  - type: textarea
+    id: device_info
+    attributes:
+      label: Device info
+      description: "Output of: python -c \"from gatecore import GateCore; print(GateCore.open().device_info())\""
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "docker compose logs frigate | grep -i gatecore, plus anything else relevant"
+      render: text
+  - type: dropdown
+    id: usb
+    attributes:
+      label: How is GateCore connected?
+      options:
+        - Direct USB port on the host
+        - Through a hub or adapter
+        - USB passthrough into a VM

@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: GPL-2.0 OR MIT
+/*
+ * GateCore_V1.0 rev A (K230D SiP, USB dongle) - Linux board device tree.
+ *
+ * Derived from the SDK devkit DTS
+ *   linux-7d4e1f44.../arch/riscv/boot/dts/canaan/bananapi-canmv-k230d-zero.dts
+ *   (SDK kendryte/k230_linux_sdk ea816b2, BR2_LINUX_KERNEL_INTREE_DTS_NAME=canaan/bananapi-canmv-k230d-zero)
+ * Every difference from that file is marked "GATECORE:" and listed in README.md (same directory).
+ * Nets/balls: from the rev A netlist (after ECO-11) and the rev A pre-fab review, sections 3/4
+ * (hardware design documents, not published).
+ *
+ * NOTE: pin muxing and IO-bank voltage (MSC) are NOT set by this file. On K230 they are
+ * programmed by SPL/U-Boot from the U-Boot DT (see uboot/k230d_gatecore_v1.dts).
+ */
+
+#include "k230.dtsi"
+/*
+ * Kept from the devkit DTS on purpose: the vo/dsi/panel path is the devkit-validated configuration.
+ * GateCore has no display (MIPI DSI balls unconnected); the panel init goes nowhere. See README "Kept".
+ */
+#include "display-st7701-480x800.dtsi"
+
+/ {
+	/* GATECORE: own model string; devkit compatibles kept so SoC-level code/userspace still matches. */
+	model = "GateCore V1.0 rev A (K230D)";
+	compatible = "gatecore,gatecore-v1", "canaan,canmv-k230", "canaan,kendryte-k230";
+
+	aliases {
+		/* GATECORE: serial2 alias dropped (UART2 / GPIO44-45 not routed on GateCore). */
+		mmc0 = &mmc_sd0;	/* SDIO WiFi (RTL8189FTV U8), disabled in v1.0 */
+		mmc1 = &mmc_sd1;	/* MicroSD J2, root fs */
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		/* Unchanged. SD is the only block device, so it is mmcblk0 (mmc_blk allocates indices
+		 * with an IDA, not from the alias). U-Boot only overrides this if env "bootargs" is set. */
+		bootargs = "root=/dev/mmcblk0p2 loglevel=8 rw rootdelay=4 \
+						rootfstype=ext4 console=ttyS0,115200  earlycon=sbi";
+	};
+
+	/* Unchanged: 128 MB LPDDR4 inside the K230D SiP (same SiP as the devkit). */
+	ddr: memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x0 0x0 0x8000000>;
+	};
+
+	/* Unchanged: SoC-internal audio codec. No mic/speaker on GateCore, the driver is harmless. */
+	sound {
+		status                      = "okay";
+		compatible                  = "canaan,k230-audio-inno";
+		canaan,model                = "K230_I2S_INNO";
+		canaan,k230-i2s-controller  = <&i2s>;
+		canaan,k230-audio-codec     = <&inno_codec>;
+	};
+};
+
+/* Unchanged: UART0 console, GPIO38 (E3) TXD -> TP9, GPIO39 (D1) RXD -> TP10, bank 3 = 3.3 V. */
+&uart0 {
+	status = "okay";
+};
+
+/* GATECORE: devkit enables UART2 (CH342 channel 2 on J1). GPIO44/45 are not routed on GateCore. */
+&uart2 {
+	status = "disabled";
+};
+
+/*
+ * GATECORE: SDIO0 / MMC0 = RTL8189FTV WiFi (U8: B14 CLK, A14 CMD, A12/A10/A11/A13 D0-D3, C11 RST_N).
+ * WiFi is v1.1 (Restart plan "explicitly not in this window"), so the controller is off in v1.0.
+ * To enable in v1.1: restore the devkit block (status okay + no-1-8-v); the rootfs already loads 8189fs
+ * (/etc/init.d/S40BPI-CanMV-K230D-Zero_defconfig).
+ */
+&mmc_sd0 {
+	status = "disabled";
+	no-1-8-v;
+};
+
+/*
+ * Unchanged: MicroSD J2 on SDIO1 / MMC1 (GPIO26-31: P11 CLK, P10 CMD, R16..R13 D0..D3), bank 2 = 3.3 V
+ * (VDDIO_BANK2 N8 = VDD_3V3), 10 k pull-ups R22-R27, same balls as the devkit TF slot -> identical config.
+ * The card-detect contact of J2 is not connected (review 4.2), same as the devkit (no cd-gpios).
+ */
+&mmc_sd1 {
+	status = "okay";
+	no-1-8-v;
+	cap-sd-highspeed;
+	mshc_ctrl_r = <0x00>;
+};
+
+/*
+ * GATECORE: USB0 (usb@91500000) is the only USB port, wired to the J1 USB-C (B8 DP / A8 DN,
+ * B7 VBUS via R3 30 k, B9 TXRTUNE R4 200 R, A9 ID pulled up by R51 100 k to 3V3).
+ * dr_mode = "peripheral": GateCore is always a gadget. On the devkit the cable's CC Rp held ID high,
+ * so T1 ("device mode without dr_mode") does not prove a floating ID; R51 + dr_mode is the
+ * belt-and-braces fix (PostECO_Design_Review F1, RevA_Design_Questions Q1, PreFab_OpenItems #15).
+ */
+&usb0 {
+	status = "okay";
+	dr_mode = "peripheral";
+};
+
+/*
+ * GATECORE: USB1 (usb@91540000) is not routed on the K230D SiP board -> disabled. On the devkit it
+ * registers a phantom UDC (T1); S41gatecore_usb already prefers 91500000.usb, this removes the ambiguity.
+ */
+&usb1 {
+	status = "disabled";
+};
+
+/*
+ * GATECORE: I2C4 (GPIO7 M16 SCL / GPIO8 N16 SDA, R47/R48 4.7 k) goes only to the camera FPC J3.
+ * Camera = v1.1 -> disabled. The devkit's FT5306 touchscreen child (reset GPIO36, IRQ GPIO59) is
+ * removed: GPIO36 is NC and GPIO59 is in the 1.8 V bank 4 on GateCore.
+ * v1.1: set status = "okay" (no child nodes needed; the sensor is driven by the vvcam stack via v4l2isp).
+ */
+&i2c4 {
+	status = "disabled";
+};
+
+/* Unchanged (see display include above). GPIO37 (gpio1 5) is NC on GateCore, so the toggle is harmless. */
+&lcd {
+	dsi_reset-gpios = <&gpio1_ports 5 GPIO_ACTIVE_HIGH>;
+};
+
+/*
+ * GATECORE: CSI off for v1.0. J3 = exact copy of the devkit X1 on CSI2 (K1/K2 CLK, L1/L2 D4, M1/M2 D5),
+ * so the CSI2 remap is kept for v1.1 and only the status changes.
+ * Sensor reset: J3.18 CAM_P18 -> GPIO11 (P16, bank 0, 3.3 V) + R50 10 k pull-up (ECO F5/Q3); the devkit
+ * used GPIO62. reset-gpios follows the 01studio GC2093 pattern; polarity is TBD (no GC2093 module
+ * datasheet, see README open items) - verify in bring-up B6 before enabling.
+ * No MCLK: J3 pins 11/12/14/15 are NC (as on the devkit X1), the module has its own clock.
+ */
+&mipi0 {
+	// set to csi2
+	id = <2>;
+	reg = <0x0 0x9000a800 0x0 0x800>;
+	interrupts = <121 IRQ_TYPE_LEVEL_HIGH>;
+	resets = <&sysctl_reset
+			  K230_RESET_CSI2_REG_OFFSET
+			  K230_RESET_CSI2_TYPE
+			  K230_RESET_CSI2_DONE_BIT
+			  K230_RESET_CSI2_ASSERT_BIT>,
+			 <&sysctl_reset
+			  K230_RESET_M2_REG_OFFSET
+			  K230_RESET_M2_TYPE
+			  K230_RESET_M2_DONE_BIT
+			  K230_RESET_M2_ASSERT_BIT>;
+	reset-gpios = <&gpio0_ports 11 GPIO_ACTIVE_HIGH>;	/* GPIO11 = CAM_P18; polarity TBD */
+	status = "disabled";
+};
+
+&mipi1 {
+	status = "disabled";
+};
+
+&mipi2 {
+	status = "disabled";
+};
+
+/*
+ * GATECORE: camera off in v1.0. For v1.1 the module on J3 is our GC2093 V2 (devkit DTS says imx335 for
+ * the BPI defconfig); sensor control is on hardware I2C4 (no i2c alias remap on this board).
+ */
+&v4l2isp {
+	dev0-sensor-name = "gc2093";
+	dev0-sensor-mode = <0>;
+	dev0-sensor-i2c-bus = <4>;
+	status = "disabled";
+};
+
+/*
+ * GATECORE: name the board GPIOs so userspace can find them with gpiofind / libgpiod.
+ * gpio0_ports = GPIO0..31, gpio1_ports = GPIO32..63.
+ *  - GPIO11 (P16): CAM_P18, camera sensor reset (v1.1).
+ *  - GPIO35 (T14): LED1_DIN via R30 330 R -> LED1 XL-2020RGBC-2812B (WS2812-protocol RGB LED, VDD = VBUS 5 V).
+ *    This is a one-wire 800 kHz serial LED, NOT an on/off LED, so there is no gpio-leds node: a plain
+ *    GPIO LED trigger cannot drive it. Driver choice is TBD (README open items). U-Boot muxes IO35 as GPIO.
+ */
+&gpio0_ports {
+	gpio-line-names =
+		"BOOT0", "BOOT1", "", "", "", "", "", "I2C4_SCL",		/* 0-7 */
+		"I2C4_SDA", "", "", "CAM_P18_RST", "", "", "OSPI_CS", "OSPI_CLK",	/* 8-15 */
+		"OSPI_D0", "OSPI_D1", "OSPI_D2", "OSPI_D3", "", "", "", "",		/* 16-23 */
+		"", "", "SD_CLK", "SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3";	/* 24-31 */
+};
+
+&gpio1_ports {
+	gpio-line-names =
+		"", "", "", "LED1_DIN", "", "", "UART0_TXD", "UART0_RXD",	/* 32-39 */
+		"", "", "", "", "", "", "", "",					/* 40-47 */
+		"", "", "", "", "", "", "", "",					/* 48-55 */
+		"", "", "", "", "", "", "", "";					/* 56-63 */
+};

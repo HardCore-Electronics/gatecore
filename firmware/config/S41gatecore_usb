@@ -1,0 +1,167 @@
+#!/bin/sh
+# GateCore USB gadget init (replaces the SDK's S41adb_mtp).
+#
+# Builds the whole configfs gadget BEFORE binding the UDC (Phase 0 T2: hot-adding to a bound gadget needed a
+# power cycle to recover). Compositions, within the DWC2 7-endpoint budget (SYSTEM_ARCHITECTURE.md §5):
+#   dev  = CDC-ACM (3 EP) + ADB (2 EP)    default during development; ADB = shell + adb push
+#   prod = CDC-ACM (3 EP)                 v1.0 product
+# MTP is never configured: it needs 3 more EPs (8 > 7, T2) and the image has no umtprd daemon anyway.
+#
+# Settings come from /etc/gatecore/usb.conf (shell syntax). Every setting has a default here.
+# GC01 runs on /dev/ttyGS0 (device) <-> /dev/ttyACMx / COMx (host). gatecore-daemon must put ttyGS0 in raw
+# mode itself (cfmakeraw); the line set here is only a default for manual tests.
+#
+# Usage: S41gatecore_usb start|stop|restart|status|snapshot
+
+G=/sys/kernel/config/usb_gadget/gc
+CONF=/etc/gatecore/usb.conf
+
+GC_USB_MODE=dev
+GC_USB_VID=0x29F1              # Canaan; pid.codes 0x1209 placeholder until the custom VID/PID decision
+GC_USB_PID=0x0105
+GC_USB_BCD=0x0100
+GC_USB_MANUFACTURER="GateCore"
+GC_USB_PRODUCT="GateCore AI Accelerator"
+GC_USB_SERIAL=""               # empty = derive per device (see gc_serial)
+GC_USB_MAXPOWER=500            # mA, bus powered
+GC_USB_UDC=""                  # empty = 91500000.usb if present, else the first UDC
+# shellcheck source=/dev/null
+[ -r "$CONF" ] && . "$CONF"
+
+BOOTLOG=/etc/gatecore/usb-boot.log     # persistent (rootfs); /var/log is tmpfs
+
+log() { echo "gatecore-usb: $*" > /dev/kmsg 2>/dev/null; echo "gatecore-usb: $*"; }
+
+# Persistent snapshot for diagnosis without a console: pull the SD card and read the rootfs.
+# Keeps the previous boot's log as usb-boot.log.1.
+snapshot() {
+    [ -f "$BOOTLOG" ] && mv -f "$BOOTLOG" "$BOOTLOG.1"
+    {
+        echo "=== $(date) uptime=$(cut -d' ' -f1 /proc/uptime) ($1)"
+        status
+        echo "--- /sys/class/udc:"; for u in /sys/class/udc/*; do echo "  ${u##*/} state=$(cat "$u/state" 2>/dev/null)"; done
+        echo "--- lsmod:"; lsmod 2>/dev/null | grep -E 'usb|composite|acm|serial|ffs'
+        echo "--- dmesg (usb/dwc2/gadget):"; dmesg | grep -iE 'dwc2|gadget|usb|udc|acm|ffs|gatecore|composite' | tail -n 80
+    } > "$BOOTLOG" 2>&1
+    sync
+}
+
+# A per-device serial lets a host with several dongles tell them apart.
+# Order: device-tree serial, SD/eMMC card serial, MAC address, fixed fallback.
+gc_serial() {
+    [ -n "$GC_USB_SERIAL" ] && { echo "$GC_USB_SERIAL"; return; }
+    if [ -r /proc/device-tree/serial-number ]; then
+        s=$(tr -d '\0' < /proc/device-tree/serial-number)
+        [ -n "$s" ] && { echo "GC-$s"; return; }
+    fi
+    for f in /sys/block/mmcblk*/device/serial; do
+        [ -r "$f" ] || continue
+        s=$(cat "$f"); s=${s#0x}
+        [ -n "$s" ] && [ "$s" != "00000000" ] && { echo "GC-$s" | tr 'a-f' 'A-F'; return; }
+    done
+    for f in /sys/class/net/*/address; do
+        [ -r "$f" ] || continue
+        s=$(tr -d ':' < "$f")
+        [ -n "$s" ] && [ "$s" != "000000000000" ] && { echo "GC-$s" | tr 'a-f' 'A-F'; return; }
+    done
+    echo "GC-000000000001"
+}
+
+pick_udc() {
+    [ -n "$GC_USB_UDC" ] && { echo "$GC_USB_UDC"; return; }
+    [ -e /sys/class/udc/91500000.usb ] && { echo 91500000.usb; return; }
+    ls /sys/class/udc 2>/dev/null | head -n 1
+}
+
+# Wait up to $2 tenths of a second for path $1 to exist.
+wait_for() {
+    n=0
+    while [ ! -e "$1" ] && [ $n -lt "$2" ]; do sleep 0.1; n=$((n + 1)); done
+    [ -e "$1" ]
+}
+
+start() {
+    if [ -d "$G" ]; then log "already configured ($G exists); use restart"; return 0; fi
+    case "$GC_USB_MODE" in dev|prod) ;; *) log "bad GC_USB_MODE=$GC_USB_MODE, using dev"; GC_USB_MODE=dev ;; esac
+
+    modprobe libcomposite || { log "modprobe libcomposite failed"; return 1; }
+    modprobe usb_f_acm
+    [ "$GC_USB_MODE" = dev ] && modprobe usb_f_fs
+    grep -q configfs /proc/mounts || mount -t configfs none /sys/kernel/config
+
+    mkdir -p "$G" && cd "$G" || return 1
+    echo "$GC_USB_VID" > idVendor
+    echo "$GC_USB_PID" > idProduct
+    echo "$GC_USB_BCD" > bcdDevice
+    echo 0x0200 > bcdUSB
+    # Composite with IAD so Windows binds usbser.sys to the ACM pair (T2: no INF needed)
+    echo 0xEF > bDeviceClass
+    echo 0x02 > bDeviceSubClass
+    echo 0x01 > bDeviceProtocol
+
+    serial=$(gc_serial)
+    mkdir -p strings/0x409
+    echo "$serial" > strings/0x409/serialnumber
+    echo "$GC_USB_MANUFACTURER" > strings/0x409/manufacturer
+    echo "$GC_USB_PRODUCT" > strings/0x409/product
+
+    mkdir -p configs/c.1/strings/0x409
+    echo "GateCore $GC_USB_MODE" > configs/c.1/strings/0x409/configuration
+    echo "$GC_USB_MAXPOWER" > configs/c.1/MaxPower
+
+    # CDC-ACM first so it is interface 0/1 in both modes -> stable COM port / ttyACM numbering on the host
+    mkdir -p functions/acm.gc0
+    ln -s "$G/functions/acm.gc0" "$G/configs/c.1/acm.gc0"
+
+    if [ "$GC_USB_MODE" = dev ]; then
+        mkdir -p functions/ffs.adb
+        ln -s "$G/functions/ffs.adb" "$G/configs/c.1/ffs.adb"
+        mkdir -p /dev/usb-ffs/adb
+        grep -q ' /dev/usb-ffs/adb ' /proc/mounts || mount -o uid=2000,gid=2000 -t functionfs adb /dev/usb-ffs/adb
+        (cd /root && adbd &)
+        # A FunctionFS function cannot bind until adbd has written its descriptors (ep1 appears then).
+        wait_for /dev/usb-ffs/adb/ep1 50 || log "adbd did not open FunctionFS within 5 s; binding anyway"
+    fi
+
+    udc=$(pick_udc)
+    [ -n "$udc" ] || { log "no UDC found in /sys/class/udc"; snapshot "no UDC"; return 1; }
+    echo "$udc" > UDC || { log "bind to $udc failed"; snapshot "bind failed"; return 1; }
+
+    # Default raw line settings for manual tests (cat/echo). gatecore-daemon sets its own termios.
+    wait_for /dev/ttyGS0 30 && stty -F /dev/ttyGS0 raw -echo 2>/dev/null
+    log "mode=$GC_USB_MODE vid:pid=$GC_USB_VID:$GC_USB_PID serial=$serial udc=$udc"
+    (sleep 15; snapshot "15 s after bind") &
+}
+
+stop() {
+    [ -d "$G" ] || { log "not configured"; return 0; }
+    echo "" > "$G/UDC" 2>/dev/null
+    killall adbd 2>/dev/null
+    sleep 0.5
+    rm -f "$G"/configs/c.1/acm.gc0 "$G"/configs/c.1/ffs.adb
+    umount /dev/usb-ffs/adb 2>/dev/null
+    rmdir "$G"/functions/acm.gc0 "$G"/functions/ffs.adb 2>/dev/null
+    rmdir "$G"/configs/c.1/strings/0x409 "$G"/configs/c.1 "$G"/strings/0x409 2>/dev/null
+    rmdir "$G" 2>/dev/null
+    log "stopped"
+}
+
+status() {
+    if [ ! -d "$G" ]; then echo "gadget: not configured"; return 1; fi
+    echo "gadget:  $G"
+    echo "udc:     $(cat "$G/UDC" 2>/dev/null)  state=$(cat /sys/class/udc/"$(cat "$G/UDC" 2>/dev/null)"/state 2>/dev/null)"
+    echo "ids:     $(cat "$G/idVendor"):$(cat "$G/idProduct")  serial=$(cat "$G/strings/0x409/serialnumber")"
+    funcs=""; for f in "$G"/configs/c.1/*; do [ -L "$f" ] && funcs="$funcs ${f##*/}"; done
+    echo "funcs:  $funcs"
+    echo "ttyGS0:  $([ -e /dev/ttyGS0 ] && echo present || echo missing)"
+    echo "adbd:    $(pidof adbd >/dev/null && echo running || echo 'not running')"
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    stop ;;
+    restart) stop; sleep 1; start ;;
+    status)  status ;;
+    snapshot) snapshot "manual"; cat "$BOOTLOG" ;;
+    *) echo "Usage: $0 start|stop|restart|status" >&2; exit 3 ;;
+esac

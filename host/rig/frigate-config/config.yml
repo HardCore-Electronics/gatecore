@@ -1,0 +1,32 @@
+# Frigate config with GateCore as the detector. Replace the camera with yours (one block per camera).
+mqtt:
+  enabled: false
+
+detectors:
+  gatecore:
+    type: gatecore
+    device: /dev/ttyACM0       # path inside the container (see docker-compose.yml)
+    threshold: 0.25
+    inflight: 2                # 2 = pipelined (about +20 % throughput); 1 = one request at a time (exact results)
+
+model:                         # must match the model on the device
+  width: 320
+  height: 320
+  input_tensor: nhwc
+  input_pixel_format: rgb
+  input_dtype: int
+  model_type: yolo-generic
+  labelmap_path: /labelmap/coco-80.txt   # required: Frigate's default labelmap is a different 91-class map
+
+cameras:
+  front_door:
+    ffmpeg:
+      inputs:
+        - path: rtsp://USER:PASS@CAMERA_IP:554/sub_stream   # your camera's low-resolution sub-stream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 360
+      fps: 5
+    objects:
+      track: [person, car, dog, cat]
